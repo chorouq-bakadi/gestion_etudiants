@@ -1,0 +1,42 @@
+REPONSES - TP5 PDO
+
+Question 1 : erreurs volontaires
+
+1) Mot de passe 'abc' :
+SQLSTATE[HY000] [1045] Access denied for user 'root'@'localhost' (using password: YES)
+
+2) Mauvais nom de base :
+SQLSTATE[HY000] [1049] Unknown database 'gestion_etudiantsX'
+
+3) Mauvais port (3307) :
+SQLSTATE[HY000] [2002] (connexion refusee : aucun serveur n'ecoute sur ce port)
+
+Question 2 : injection SQL
+
+Avec $pdo->exec("INSERT ... VALUES ('" . $_POST['nom'] . "')") :
+
+- Si l'etudiant s'appelle O'Brien, l'apostrophe ferme la chaine SQL trop tot.
+  La requete devient INSERT ... VALUES ('O'Brien') : erreur de syntaxe.
+- Si quelqu'un saisit x'); DELETE FROM etudiants; -- la requete est
+  detournee : l'apostrophe et la parenthese ferment l'INSERT, puis
+  DELETE FROM etudiants est executee, et -- met le reste en commentaire.
+  C'est une injection SQL.
+
+La requete preparee resout les deux problemes : la requete (avec les
+marqueurs :nom) est envoyee au serveur MySQL separement des donnees.
+Les valeurs liees (bindValue) sont toujours traitees comme des donnees,
+jamais comme du code SQL. Donc l'apostrophe de O'Brien est inseree
+telle quelle, et la chaine x'); DELETE ... est simplement stockee comme
+un texte.
+
+Question 3 : Post/Redirect/Get
+
+Sans redirection, si on affiche directement la liste apres l'insertion
+puis que l'utilisateur appuie sur F5, le navigateur renvoie la meme
+requete POST : le formulaire est soumis a nouveau et l'etudiant est
+insere une deuxieme fois (doublon, ou erreur de duplicate entry si CNE
+et e-mail sont UNIQUE).
+
+Avec Post/Redirect/Get, apres l'INSERT on redirige (header Location)
+vers liste.php. Le navigateur fait alors une requete GET : F5 recharge
+simplement la liste, sans renvoyer le formulaire.
